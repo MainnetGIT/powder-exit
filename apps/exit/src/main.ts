@@ -49,6 +49,7 @@ const st = {
   nets: Object.fromEntries(ON.map((n) => [n.id, { rpc: n.rpc ?? '', state: 'waiting' } as Net])),
 };
 
+let searchedOthers = false;
 const app = document.getElementById('app')!;
 const sections = {
   key: h('section', { class: 'ex__step', 'aria-labelledby': 'h-key' }),
@@ -72,6 +73,7 @@ const keyName = () => (st.key?.kind === 'wallet' ? 'your hardware wallet\'s addr
 
 function useKey(key: KeyHolder) {
   st.key = key;
+  searchedOthers = false;
   renderAll();
   void search();
 }
@@ -143,16 +145,21 @@ function renderKey() {
 
 /* ------------------------------------------------------------------ 2. the account */
 
-/* Robinhood Chain first: Powder adds the key there, and its public endpoint can search its whole history. */
-async function search() {
+/*
+ * Robinhood Chain only, at first: Powder adds the key there, and its public endpoint can search
+ * its whole history in about 11 steps. The others' free endpoints refuse wide searches, so they
+ * are searched only when asked, for at most 30 seconds each.
+ */
+async function search(others = false) {
   if (!st.key) return;
-  for (const n of ON) {
+  searchedOthers ||= others;
+  for (const n of ON.filter((x) => (others ? x.id !== 'robinhood' : x.id === 'robinhood'))) {
     const rpc = st.nets[n.id].rpc;
     if (!rpc || st.account) continue;
     st.searching = `Looking on ${n.name}...`;
     renderAccount();
     try {
-      const found = await findAccount(rpc, st.key.address, (share) => { st.searching = `Looking on ${n.name}... ${Math.min(99, Math.round(share * 100))}%`; renderAccount(); });
+      const found = await findAccount(rpc, st.key.address, (share) => { st.searching = `Looking on ${n.name}... ${Math.min(99, Math.round(share * 100))}%`; renderAccount(); }, others ? 30_000 : undefined);
       if (found) st.account = found;
     } catch { /* this endpoint will not search its history: try the next */ }
   }
@@ -181,8 +188,9 @@ function renderAccount() {
       : done ? h('div', { class: 'ex__col' }, h('p', { class: 'ex__p' }, 'The account this key was added to. The address is the same on every network.'), address(st.account!),
         h('button', { class: 'ex__link', type: 'button', onclick: () => { st.account = null; resetNets(); renderAll(); } }, 'Not this one'))
       : h('div', { class: 'ex__col' },
-        h('p', { class: 'ex__p' }, 'It could not be found from the networks below. Enter your account\'s address: it is on Powder\'s Receive screen, and on any explorer page for a payment you made from it.'),
-        field, msg, h('button', { class: 'btn btn--ghost', type: 'button', onclick: set }, 'Use this account')),
+        h('p', { class: 'ex__p' }, `It was not found on ${searchedOthers ? 'any of the networks below' : 'Robinhood Chain'}. Enter your account\'s address: it is on Powder\'s Receive screen, and on any explorer page for a payment you made from it.`),
+        field, msg, h('button', { class: 'btn btn--ghost', type: 'button', onclick: set }, 'Use this account'),
+        searchedOthers ? null : h('button', { class: 'ex__link', type: 'button', onclick: () => void search(true) }, 'Search Ethereum, Base and Arbitrum too (slower)')),
   );
 }
 

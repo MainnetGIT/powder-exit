@@ -48,11 +48,14 @@ export async function searchBack<T>(p: {
   query: (from: bigint, to: bigint) => Promise<T[]>;
   span?: bigint;
   maxQueries?: number;
+  /** Stop after this many milliseconds: a slow endpoint should not hold the page. */
+  timeLimitMs?: number;
   onProgress?: (searchedTo: bigint) => void;
 }): Promise<T[]> {
   let span = p.span ?? 10_000_000n;
   let to = p.latest;
-  for (let n = 0; n < (p.maxQueries ?? 120) && to >= 0n; n++) {
+  const stopAt = p.timeLimitMs ? Date.now() + p.timeLimitMs : Infinity;
+  for (let n = 0; n < (p.maxQueries ?? 120) && to >= 0n && Date.now() < stopAt; n++) {
     const from = to - span + 1n > 0n ? to - span + 1n : 0n;
     let found: T[];
     try {

@@ -10,7 +10,7 @@ import {
 const ALICE = getAddress('0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045');
 const ME = getAddress('0x7a3F9c21B4eD8a5C0f1e6B29dA4c73E8b512Ff40');
 const usdcBase = tokenFor('usdc-base', 'base')!;
-const usdcHome = tokenFor('usdc-base', 'robinhood')!;
+const usdcHome = tokenFor('usdg', 'robinhood')!;
 const ethBase = tokenFor('eth-ethereum', 'base')!;
 const aapl = tokenFor('aapl', 'robinhood')!;
 const home = networkById('robinhood')!.chainId;
@@ -65,7 +65,7 @@ describe('the decoder', () => {
   });
   it('reads a fee paid in USDC, with its cap', () => {
     const d = decodeOp(op(home, [build.transfer(usdcHome, ALICE, 1n)], build.payInToken(usdcHome, 50_000n)));
-    expect(d.fee).toMatchObject({ by: 'token', token: { symbol: 'USDC' }, max: 50_000n });
+    expect(d.fee).toMatchObject({ by: 'token', token: { symbol: 'USDG' }, max: 50_000n });
   });
   it('reads owners, Keep, routes and trades', () => {
     const lines = decodeOp(op(home, [
@@ -80,7 +80,7 @@ describe('the decoder', () => {
     expect(lines[0]).toMatchObject({ owner: 'recoveryKey', add: true });
     expect(lines[2]).toMatchObject({ opensAt: 1_900_000_000_000, amount: 100_000_000n });
     expect(lines[5]).toMatchObject({ toChainId: 8453, tokenOut: { symbol: 'USDC', known: true }, minOut: 4_990_000n });
-    expect(lines[7]).toMatchObject({ side: 'buy', share: { symbol: 'AAPL' }, give: { symbol: 'USDC' }, giveAmount: 200_000_000n });
+    expect(lines[7]).toMatchObject({ side: 'buy', share: { symbol: 'AAPL' }, give: { symbol: 'USDG' }, giveAmount: 200_000_000n });
   });
   it('says plainly when it cannot read a call', () => {
     const d = decodeOp(op(8453, [{ to: ALICE, value: 0n, data: '0xa9059cbb' }]));

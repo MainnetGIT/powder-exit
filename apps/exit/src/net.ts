@@ -56,12 +56,12 @@ export function walletKey(provider: Eip1193, address: Address): KeyHolder {
  * The account the key was added to, from the event the ECDSA validator emitted then. Searches
  * back from the newest block in the steps the endpoint allows. Null if none is found.
  */
-export async function findAccount(rpc: string, owner: Address, onProgress?: (share: number) => void): Promise<Address | null> {
+export async function findAccount(rpc: string, owner: Address, onProgress?: (share: number) => void, timeLimitMs?: number): Promise<Address | null> {
   const client = clientFor(rpc);
   const f = recoveryOwnerFilter(owner);
   const latest = await client.getBlockNumber();
   const logs = await searchBack({
-    latest, onProgress: (b) => onProgress?.(Number(latest - b) / Number(latest || 1n)),
+    latest, timeLimitMs, onProgress: (b) => onProgress?.(Number(latest - b) / Number(latest || 1n)),
     query: (fromBlock, toBlock) => client.getLogs({ address: f.address, event: f.event, args: f.args, fromBlock, toBlock }),
   });
   return logs.at(-1)?.args.kernel ?? null;

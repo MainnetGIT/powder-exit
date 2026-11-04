@@ -59,7 +59,7 @@ const card = (page: Page, id: string) => page.locator(`.ex__net[data-network="${
 test('everything leaves with the recovery key alone, network by network', async ({ page }) => {
   const { chains, outbound } = await networks(page);
   const usdcBase = tokenFor('usdc-base', 'base')!;
-  const usdcHome = tokenFor('usdc-base', 'robinhood')!;
+  const usdcHome = tokenFor('usdg', 'robinhood')!;
   const aapl = tokenFor('aapl', 'robinhood')!;
   chains.base.give(ACCOUNT, NATIVE, parseEther('1.25'));
   chains.base.give(ACCOUNT, usdcBase.address, 1_200_000_000n);

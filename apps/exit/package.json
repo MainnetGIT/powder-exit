@@ -1,6 +1,6 @@
 {
   "name": "@powder/exit",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "type": "module",
   "description": "Move everything out of a Powder account with its recovery key, without Powder.",

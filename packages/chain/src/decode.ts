@@ -9,7 +9,7 @@ import { decodeFunctionData, formatUnits, hexToBigInt, size, slice, type Address
 import { erc20Abi, keepAbi, kernelAbi, ownersAbi, routerAbi, venueAbi, ownerKindOf, type OwnerKind } from './abi';
 import { readInstall } from './build';
 import { decodeCalls, type Call } from './kernel';
-import { CONTRACTS, NATIVE, networkByChainId, tokenAt, tokenFor, type Network } from './registry';
+import { CONTRACTS, NATIVE, cashOn, networkByChainId, tokenAt, type Network } from './registry';
 import { maxFee, type OpRequest } from './userop';
 
 export interface TokenRef { address: Address; symbol: string; decimals: number; assetId?: string; known: boolean }
@@ -89,7 +89,7 @@ function readCall(net: Network | null, c: Call, self: Address | null): Line[] {
     else lines.push(raw());
   } else if (is(c.to, CONTRACTS.venue)) {
     const d = tryAbi(venueAbi);
-    const usdc = tokenRef(net, (net && tokenFor('usdc-base', net.id)?.address) || NATIVE);
+    const usdc = tokenRef(net, (net && cashOn(net.id)?.address) || NATIVE);
     if (d) {
       const [share, a, b] = d.args as [Address, bigint, bigint];
       const s = tokenRef(net, share);

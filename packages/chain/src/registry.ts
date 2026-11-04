@@ -79,8 +79,7 @@ export const TOKENS: Token[] = [
   t('usdc-base', 'base', 'USDC', '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913', 6, true),
   t('usdc-base', 'arbitrum', 'USDC', '0xaf88d065e77c8cC2239327C5EDb3A432268e5831', 6, true),
   t('usdc-base', 'polygon', 'USDC', '0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359', 6, true),
-  /* Robinhood's docs list USDG and WETH on Robinhood Chain, and no USDC. */
-  t('usdc-base', 'robinhood', 'USDC', standIn('robinhood:usdc'), 6, false),
+  /* Robinhood's docs list USDG and WETH on Robinhood Chain, and no USDC: USDG is Powder's cash there. */
   t('usdg', 'robinhood', 'USDG', '0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168', 6, true),
   t('weth', 'robinhood', 'WETH', '0x0Bd7D308f8E1639FAb988df18A8011f41EAcAD73', 18, true),
   t('wbtc-ethereum', 'ethereum', 'WBTC', '0x2260FAC5E5542a773Aa44fBCfeDf7C193bc2C599', 8, true),
@@ -91,6 +90,10 @@ export const TOKENS: Token[] = [
 
 /** Robinhood's stock tokens: shares and ETFs that may only move between verified accounts. */
 export const STOCK_ADDRESSES = new Set(stocks.tokens.map((x) => x.address.toLowerCase()));
+
+/** The dollar an account holds as cash on a network: USDG on Robinhood Chain, USDC elsewhere. */
+export const cashOn = (network: string) => TOKENS.find((x) => x.network === network && x.assetId === 'usdg')
+  ?? TOKENS.find((x) => x.network === network && x.assetId === 'usdc-base');
 
 export const tokenFor = (assetId: string, network: string) => TOKENS.find((x) => x.assetId === assetId && x.network === network);
 export const tokenAt = (network: string, address: Address) =>
