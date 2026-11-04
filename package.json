@@ -1,0 +1,13 @@
+{
+  "name": "powder-exit",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.29.2",
+  "scripts": {
+    "build": "pnpm --filter @powder/exit build",
+    "test": "pnpm --filter @powder/chain test",
+    "e2e": "pnpm --filter @powder/exit e2e",
+    "typecheck": "pnpm -r typecheck"
+  },
+  "devDependencies": { "typescript": "~5.9.3" }
+}

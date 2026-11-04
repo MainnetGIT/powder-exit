@@ -1,0 +1,83 @@
+# Builds the exit tool from a tag, checks the build is reproducible and passes its tests,
+# then publishes the file three ways: a GitHub release, GitHub Pages, and IPFS.
+#
+# IPFS: the address (CID) is always computed and printed in the release notes. Pinning needs a
+# Pinata JWT in the PINATA_JWT secret; without it the file is not pinned anywhere, and anyone
+# can pin it themselves from the CID.
+name: release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    environment: github-pages
+    env:
+      PINATA_JWT: ${{ secrets.PINATA_JWT }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm test
+
+      - name: Build twice and compare
+        run: |
+          pnpm build
+          cp apps/exit/dist/SHA256SUMS /tmp/first
+          pnpm build
+          cmp /tmp/first apps/exit/dist/SHA256SUMS
+          cat apps/exit/dist/SHA256SUMS
+
+      - name: Browser tests on the built file
+        env: { CI: '1' }
+        run: |
+          pnpm --filter @powder/exit exec playwright install --with-deps chromium
+          pnpm e2e
+
+      - name: IPFS address
+        id: cid
+        run: |
+          CID=$(docker run --rm -v "$PWD/apps/exit/dist:/data" --entrypoint sh ipfs/kubo:v0.32.1 \
+            -c 'ipfs init > /dev/null 2>&1; ipfs add --only-hash --quiet --cid-version 1 /data/powder-exit.html')
+          echo "cid=$CID" >> "$GITHUB_OUTPUT"
+          echo "$CID"
+
+      - name: Pin on IPFS
+        if: ${{ env.PINATA_JWT != '' }}
+        run: |
+          PINNED=$(curl -sf -X POST https://api.pinata.cloud/pinning/pinFileToIPFS \
+            -H "Authorization: Bearer $PINATA_JWT" \
+            -F file=@apps/exit/dist/powder-exit.html \
+            -F 'pinataOptions={"cidVersion":1}' | jq -r .IpfsHash)
+          test "$PINNED" = "${{ steps.cid.outputs.cid }}"
+
+      - name: GitHub release
+        if: startsWith(github.ref, 'refs/tags/')
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          SUM=$(cut -d' ' -f1 apps/exit/dist/SHA256SUMS)
+          gh release create "$GITHUB_REF_NAME" apps/exit/dist/powder-exit.html apps/exit/dist/SHA256SUMS \
+            --title "Powder exit tool $GITHUB_REF_NAME" \
+            --notes "SHA-256: \`$SUM\`
+          IPFS: \`${{ steps.cid.outputs.cid }}\`
+
+          Check your copy with \`shasum -a 256 powder-exit.html\`, or build this tag yourself with \`pnpm install --frozen-lockfile && pnpm build\` and compare."
+
+      - name: Pages
+        run: mkdir -p site && cp apps/exit/dist/powder-exit.html site/index.html && cp apps/exit/dist/SHA256SUMS site/
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: site }
+      - uses: actions/deploy-pages@v4
